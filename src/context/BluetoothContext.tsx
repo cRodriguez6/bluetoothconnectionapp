@@ -1,19 +1,225 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { Platform, PermissionsAndroid } from 'react-native';
-import { BluetoothDevice, DeviceType } from '../types/bluetooth';
+import { BluetoothDevice, DeviceType, BluetoothErrorInfo } from '../types/bluetooth';
+import { parseBluetoothError } from '../utils/bluetoothErrors';
 
 export function inferDeviceType(name?: string | null): DeviceType {
   if (!name) return 'generic';
   const lower = name.toLowerCase();
-  if (lower.includes('headphone') || lower.includes('wh-') || lower.includes('quietcomfort')) return 'headphones';
-  if (lower.includes('airpod') || lower.includes('buds') || lower.includes('ear') || lower.includes('soundcore') || lower.includes('space')) return 'earbuds';
-  if (lower.includes('speaker') || lower.includes('soundlink') || lower.includes('flip') || lower.includes('charge') || lower.includes('boom')) return 'speaker';
-  if (lower.includes('watch') || lower.includes('garmin') || lower.includes('fitbit')) return 'smartwatch';
-  if (lower.includes('keyboard') || lower.includes('keychron')) return 'keyboard';
-  if (lower.includes('mouse') || lower.includes('mx master') || lower.includes('trackpad') || lower.includes('logi')) return 'mouse';
-  if (lower.includes('controller') || lower.includes('xbox') || lower.includes('dualshock') || lower.includes('gamepad')) return 'controller';
-  if (lower.includes('tv') || lower.includes('roku') || lower.includes('firetv')) return 'tv';
-  if (lower.includes('phone') || lower.includes('iphone')) return 'phone';
+  
+  // Computer mice & pointers
+  if (
+    lower.includes('mouse') ||
+    lower.includes('mx master') ||
+    lower.includes('trackpad') ||
+    lower.includes('magic mouse') ||
+    lower.includes('pointer') ||
+    lower.includes('touchpad') ||
+    lower.includes('pebble') ||
+    lower.includes('m705') ||
+    lower.includes('m510') ||
+    lower.includes('g502') ||
+    lower.includes('g305') ||
+    lower.includes('logi m')
+  ) {
+    return 'mouse';
+  }
+
+  // Keyboards & keypads
+  if (
+    lower.includes('keyboard') ||
+    lower.includes('keychron') ||
+    lower.includes('magic keyboard') ||
+    lower.includes('k380') ||
+    lower.includes('k780') ||
+    lower.includes('k810') ||
+    lower.includes('type') ||
+    lower.includes('numpad') ||
+    lower.includes('logi k')
+  ) {
+    return 'keyboard';
+  }
+
+  // Over-ear headphones
+  if (
+    lower.includes('headphone') ||
+    lower.includes('wh-') ||
+    lower.includes('quietcomfort') ||
+    lower.includes('qc35') ||
+    lower.includes('qc45') ||
+    lower.includes('bose') ||
+    lower.includes('sony wh') ||
+    lower.includes('anc') ||
+    lower.includes('over-ear') ||
+    lower.includes('beats studio') ||
+    lower.includes('beats solo')
+  ) {
+    return 'headphones';
+  }
+
+  // Earbuds & In-ear
+  if (
+    lower.includes('airpod') ||
+    lower.includes('buds') ||
+    lower.includes('ear') ||
+    lower.includes('soundcore') ||
+    lower.includes('space') ||
+    lower.includes('in-ear') ||
+    lower.includes('wf-') ||
+    lower.includes('pixel buds') ||
+    lower.includes('galaxy buds') ||
+    lower.includes('powerbeats')
+  ) {
+    return 'earbuds';
+  }
+
+  // Speakers & soundbars
+  if (
+    lower.includes('speaker') ||
+    lower.includes('soundlink') ||
+    lower.includes('flip') ||
+    lower.includes('charge') ||
+    lower.includes('boom') ||
+    lower.includes('megaboom') ||
+    lower.includes('echo') ||
+    lower.includes('soundbar') ||
+    lower.includes('jbl') ||
+    lower.includes('sonos') ||
+    lower.includes('wonderboom')
+  ) {
+    return 'speaker';
+  }
+
+  // Smartwatches & wristbands
+  if (
+    lower.includes('watch') ||
+    lower.includes('garmin') ||
+    lower.includes('fitbit') ||
+    lower.includes('band') ||
+    lower.includes('whoop') ||
+    lower.includes('oura') ||
+    lower.includes('amazfit')
+  ) {
+    return 'smartwatch';
+  }
+
+  // Health & fitness telemetry
+  if (
+    lower.includes('heart') ||
+    lower.includes('hrm') ||
+    lower.includes('polar') ||
+    lower.includes('wahoo') ||
+    lower.includes('pulse') ||
+    lower.includes('oximeter') ||
+    lower.includes('blood') ||
+    lower.includes('glucose') ||
+    lower.includes('scale')
+  ) {
+    return 'fitness';
+  }
+
+  // Game controllers
+  if (
+    lower.includes('controller') ||
+    lower.includes('xbox') ||
+    lower.includes('dualshock') ||
+    lower.includes('dualsense') ||
+    lower.includes('gamepad') ||
+    lower.includes('joy-con') ||
+    lower.includes('switch') ||
+    lower.includes('playstation')
+  ) {
+    return 'controller';
+  }
+
+  // Laptops & computers
+  if (
+    lower.includes('macbook') ||
+    lower.includes('laptop') ||
+    lower.includes('desktop') ||
+    lower.includes('pc') ||
+    lower.includes('imac') ||
+    lower.includes('thinkpad') ||
+    lower.includes('mac mini')
+  ) {
+    return 'laptop';
+  }
+
+  // Tablets
+  if (
+    lower.includes('ipad') ||
+    lower.includes('tablet') ||
+    lower.includes('tab') ||
+    lower.includes('kindle')
+  ) {
+    return 'tablet';
+  }
+
+  // Smartphones
+  if (
+    lower.includes('phone') ||
+    lower.includes('iphone') ||
+    lower.includes('galaxy') ||
+    lower.includes('pixel') ||
+    lower.includes('android')
+  ) {
+    return 'phone';
+  }
+
+  // Smart TVs & monitors
+  if (
+    lower.includes('tv') ||
+    lower.includes('roku') ||
+    lower.includes('firetv') ||
+    lower.includes('appletv') ||
+    lower.includes('bravia') ||
+    lower.includes('display') ||
+    lower.includes('monitor')
+  ) {
+    return 'tv';
+  }
+
+  // Sensors & Beacons
+  if (
+    lower.includes('sensor') ||
+    lower.includes('beacon') ||
+    lower.includes('ibeacon') ||
+    lower.includes('eddystone') ||
+    lower.includes('tag') ||
+    lower.includes('airtag') ||
+    lower.includes('tile') ||
+    lower.includes('broadcast') ||
+    lower.includes('temp') ||
+    lower.includes('humidity')
+  ) {
+    return 'sensor';
+  }
+
+  // Smart home & lights
+  if (
+    lower.includes('light') ||
+    lower.includes('bulb') ||
+    lower.includes('hue') ||
+    lower.includes('plug') ||
+    lower.includes('switch') ||
+    lower.includes('lock') ||
+    lower.includes('nest')
+  ) {
+    return 'smarthome';
+  }
+
+  // Automotive
+  if (
+    lower.includes('car') ||
+    lower.includes('auto') ||
+    lower.includes('bmw') ||
+    lower.includes('audi') ||
+    lower.includes('tesla') ||
+    lower.includes('obd')
+  ) {
+    return 'car';
+  }
+
   return 'generic';
 }
 
@@ -25,6 +231,8 @@ interface BluetoothContextType {
   selectDevice: (device: BluetoothDevice | null) => void;
   isScanning: boolean;
   statusMessage: string;
+  currentError: BluetoothErrorInfo | null;
+  clearError: () => void;
   showUnnamed: boolean;
   setShowUnnamed: (show: boolean) => void;
   startScan: () => void;
@@ -42,9 +250,12 @@ export const BluetoothProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string>('Ready');
+  const [currentError, setCurrentError] = useState<BluetoothErrorInfo | null>(null);
   const [showUnnamed, setShowUnnamed] = useState<boolean>(true);
   const [bleManager, setBleManager] = useState<any>(null);
   const [isWebSupported, setIsWebSupported] = useState<boolean>(true);
+
+  const clearError = () => setCurrentError(null);
 
   const showUnnamedRef = useRef<boolean>(true);
   const isConnectingRef = useRef<Set<string>>(new Set());
@@ -151,10 +362,12 @@ export const BluetoothProvider: React.FC<{ children: ReactNode }> = ({ children 
 
       setStatusMessage(`Found ${webDevice.name || 'Device'}! Tap it to connect & view details.`);
     } catch (err: any) {
+      const errInfo = parseBluetoothError(err);
+      setCurrentError(errInfo);
       if (err.name === 'NotFoundError') {
         setStatusMessage('Pairing prompt closed.');
       } else {
-        setStatusMessage(`BLE: ${err.message || err}`);
+        setStatusMessage(`Notice: ${errInfo.title}`);
       }
     } finally {
       setIsScanning(false);
@@ -192,7 +405,9 @@ export const BluetoothProvider: React.FC<{ children: ReactNode }> = ({ children 
 
     manager.startDeviceScan(null, null, (error: any, device: any) => {
       if (error) {
-        setStatusMessage(`Scan notice: ${error.message}`);
+        const errInfo = parseBluetoothError(error);
+        setCurrentError(errInfo);
+        setStatusMessage(`Scan notice: ${errInfo.title}`);
         setIsScanning(false);
         isScanningRef.current = false;
         return;
@@ -342,7 +557,9 @@ export const BluetoothProvider: React.FC<{ children: ReactNode }> = ({ children 
           setStatusMessage(`Connected to ${bleDev.name || 'Device'}!`);
         } catch (bleErr: any) {
           console.warn('Web GATT error:', bleErr);
-          setStatusMessage(`Connect status: ${bleErr.message || bleErr}`);
+          const errInfo = parseBluetoothError(bleErr);
+          setCurrentError(errInfo);
+          setStatusMessage(`Connection notice: ${errInfo.title}`);
           setDevices((prev) =>
             prev.map((d) => (d.id === deviceId ? { ...d, isConnecting: false } : d))
           );
@@ -488,6 +705,8 @@ export const BluetoothProvider: React.FC<{ children: ReactNode }> = ({ children 
         selectDevice,
         isScanning,
         statusMessage,
+        currentError,
+        clearError,
         showUnnamed,
         setShowUnnamed,
         startScan,

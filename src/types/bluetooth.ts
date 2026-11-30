@@ -1,14 +1,19 @@
 export type DeviceType = 
+  | 'mouse'
+  | 'keyboard'
   | 'headphones' 
   | 'earbuds' 
   | 'speaker' 
   | 'smartwatch' 
   | 'fitness' 
-  | 'keyboard' 
-  | 'mouse' 
   | 'controller' 
   | 'phone' 
+  | 'laptop'
+  | 'tablet'
   | 'tv' 
+  | 'sensor'
+  | 'smarthome'
+  | 'car'
   | 'generic';
 
 export interface BluetoothDevice {
@@ -28,3 +33,11 @@ export interface BluetoothDevice {
 export type BluetoothState = 'poweredOn' | 'poweredOff' | 'unauthorized' | 'unsupported' | 'resetting' | 'unknown';
 
 export type DeviceFilter = 'all' | 'connected' | 'available' | 'audio';
+
+export interface BluetoothErrorInfo {
+  id: string;
+  title: string;
+  technicalMessage: string;
+  laymanExplanation: string;
+  fixSteps: string[];
+}

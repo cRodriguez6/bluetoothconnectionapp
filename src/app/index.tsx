@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,10 +13,12 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useBluetoothContext } from '../context/BluetoothContext';
 import { DeviceIcon } from '../components/DeviceIcon';
 import { SignalIndicator } from '../components/SignalIndicator';
+import { DeviceKeyModal } from '../components/DeviceKeyModal';
+import { ErrorExplainerModal } from '../components/ErrorExplainerModal';
 import { BluetoothDevice } from '../types/bluetooth';
 
 export default function HomeScreen() {
@@ -27,16 +29,27 @@ export default function HomeScreen() {
     isScanning,
     startScan,
     rescan,
-    statusMessage,
     isWebSupported,
+    currentError,
+    clearError,
   } = useBluetoothContext();
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showList, setShowList] = useState<boolean>(Platform.OS === 'web');
+  const [visibleCount, setVisibleCount] = useState<number>(10);
+  const [showKeyModal, setShowKeyModal] = useState<boolean>(false);
+  const [keyModalTab, setKeyModalTab] = useState<'symbols' | 'guide' | 'errors'>('symbols');
+  const [showErrorModal, setShowErrorModal] = useState<boolean>(false);
+
+  // Reset pagination to 10 whenever search query changes
+  useEffect(() => {
+    setVisibleCount(10);
+  }, [searchQuery]);
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
 
-  // If user is searching, filter the devices. Otherwise if showList is enabled, show all devices.
-  const displayedDevices =
+  // Filter devices based on query or display list
+  const allMatchingDevices =
     trimmedQuery.length > 0
       ? devices.filter(
           (d) =>
@@ -50,6 +63,10 @@ export default function HomeScreen() {
 
   const isDisplayingList = trimmedQuery.length > 0 || showList;
 
+  // Paginate list to 10 items initially
+  const pagedDevices = allMatchingDevices.slice(0, visibleCount);
+  const hasMore = allMatchingDevices.length > visibleCount;
+
   const handleSelectDevice = (device: BluetoothDevice) => {
     if (Platform.OS !== 'web') {
       Keyboard.dismiss();
@@ -60,6 +77,11 @@ export default function HomeScreen() {
 
   const handleClear = () => {
     setSearchQuery('');
+  };
+
+  const openKeyModal = (tab: 'symbols' | 'guide' | 'errors' = 'symbols') => {
+    setKeyModalTab(tab);
+    setShowKeyModal(true);
   };
 
   return (
@@ -74,20 +96,23 @@ export default function HomeScreen() {
                 <Text style={styles.webSubheader}>Chrome Web Bluetooth API</Text>
               )}
             </View>
-            <View style={styles.scanBadge}>
-              <View
-                style={[
-                  styles.statusDot,
-                  isScanning ? styles.dotScanning : styles.dotStopped,
-                ]}
-              />
-              <Text style={styles.scanBadgeText}>
-                {Platform.OS === 'web'
-                  ? `${devices.length} Devices`
-                  : isScanning
-                  ? `Scanning (${devices.length}/200)`
-                  : `Stopped (${devices.length}/200)`}
-              </Text>
+
+            <View style={styles.headerRightActions}>
+              <View style={styles.scanBadge}>
+                <View
+                  style={[
+                    styles.statusDot,
+                    isScanning ? styles.dotScanning : styles.dotStopped,
+                  ]}
+                />
+                <Text style={styles.scanBadgeText}>
+                  {Platform.OS === 'web'
+                    ? `${devices.length} Devices`
+                    : isScanning
+                    ? `Scanning (${devices.length}/200)`
+                    : `Stopped (${devices.length}/200)`}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -98,6 +123,36 @@ export default function HomeScreen() {
               <Text style={styles.webWarningText}>
                 To pair real Bluetooth devices, please open this link in Google Chrome, Edge, or Opera.
               </Text>
+            </View>
+          )}
+
+          {/* Error Banner with Layman's "What does this mean?" Button */}
+          {currentError && (
+            <View style={styles.errorBannerCard}>
+              <View style={styles.errorBannerHeader}>
+                <View style={styles.errorIconWrap}>
+                  <MaterialCommunityIcons name="alert-circle-outline" size={20} color="#991B1B" />
+                </View>
+                <View style={styles.errorTextGroup}>
+                  <Text style={styles.errorBannerTitle}>{currentError.title}</Text>
+                  <Text style={styles.errorBannerSnippet} numberOfLines={1}>
+                    {currentError.technicalMessage}
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={clearError} style={styles.errorCloseBtn} activeOpacity={0.7}>
+                  <Ionicons name="close" size={18} color="#4B5563" />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.whatMeansBtn}
+                onPress={() => setShowErrorModal(true)}
+                activeOpacity={0.85}
+              >
+                <MaterialCommunityIcons name="help-circle-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.whatMeansBtnText}>What does this mean?</Text>
+                <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              </TouchableOpacity>
             </View>
           )}
 
@@ -133,8 +188,9 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )}
 
-          {/* Action Controls: List Devices & Rescan */}
+          {/* Action Controls Bar */}
           <View style={styles.controlsBar}>
+            {/* List / Hide Devices */}
             <TouchableOpacity
               style={[styles.listToggleBtn, showList && styles.listToggleBtnActive]}
               onPress={() => setShowList((prev) => !prev)}
@@ -142,7 +198,7 @@ export default function HomeScreen() {
             >
               <Ionicons
                 name={showList ? 'eye-off-outline' : 'list-outline'}
-                size={18}
+                size={17}
                 color="#FFFFFF"
               />
               <Text style={styles.listToggleBtnText}>
@@ -150,6 +206,7 @@ export default function HomeScreen() {
               </Text>
             </TouchableOpacity>
 
+            {/* Rescan Button */}
             <TouchableOpacity
               style={styles.rescanBtn}
               onPress={rescan}
@@ -158,11 +215,25 @@ export default function HomeScreen() {
               {isScanning ? (
                 <ActivityIndicator size="small" color="#000000" />
               ) : (
-                <Ionicons name="refresh" size={18} color="#000000" />
+                <Ionicons name="refresh" size={17} color="#000000" />
               )}
               <Text style={styles.rescanBtnText}>
                 {Platform.OS === 'web' ? 'Pair / Refresh' : 'Rescan'}
               </Text>
+            </TouchableOpacity>
+
+            {/* Device Symbols & Guide Button */}
+            <TouchableOpacity
+              style={styles.guideBtn}
+              onPress={() => openKeyModal('symbols')}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons
+                name="book-open-page-variant-outline"
+                size={17}
+                color="#000000"
+              />
+              <Text style={styles.guideBtnText}>Guide & Key</Text>
             </TouchableOpacity>
           </View>
 
@@ -172,16 +243,16 @@ export default function HomeScreen() {
               <View style={styles.listHeaderRow}>
                 <Text style={styles.resultsHeader}>
                   {trimmedQuery.length > 0
-                    ? `Matches for "${searchQuery}" (${displayedDevices.length}):`
-                    : `Discovered Devices (${displayedDevices.length}):`}
+                    ? `Matches for "${searchQuery}" (${allMatchingDevices.length}):`
+                    : `Discovered Devices (${allMatchingDevices.length}):`}
                 </Text>
-                {showList && trimmedQuery.length === 0 && (
-                  <Text style={styles.resultsSubheader}>Tap to inspect & connect</Text>
-                )}
+                <Text style={styles.resultsSubheader}>
+                  Showing {Math.min(visibleCount, allMatchingDevices.length)} of {allMatchingDevices.length}
+                </Text>
               </View>
 
               <FlatList
-                data={displayedDevices}
+                data={pagedDevices}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.listContent}
                 keyboardShouldPersistTaps="handled"
@@ -221,6 +292,38 @@ export default function HomeScreen() {
                     </View>
                   </TouchableOpacity>
                 )}
+                ListFooterComponent={
+                  allMatchingDevices.length > 10 ? (
+                    <View style={styles.paginationFooter}>
+                      {hasMore ? (
+                        <TouchableOpacity
+                          style={styles.showMoreBtn}
+                          onPress={() => setVisibleCount((prev) => prev + 10)}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
+                          <Text style={styles.showMoreBtnText}>
+                            Show More (+10 Devices)
+                          </Text>
+                          <Text style={styles.showMoreSubtext}>
+                            Showing {Math.min(visibleCount, allMatchingDevices.length)} of {allMatchingDevices.length}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : (
+                        <TouchableOpacity
+                          style={styles.showLessBtn}
+                          onPress={() => setVisibleCount(10)}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons name="chevron-up-outline" size={17} color="#000000" />
+                          <Text style={styles.showLessBtnText}>
+                            Show Less (Reset to 10)
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  ) : null
+                }
                 ListEmptyComponent={
                   <View style={styles.emptyContainer}>
                     <Ionicons
@@ -231,7 +334,7 @@ export default function HomeScreen() {
                     <Text style={styles.emptyText}>
                       {trimmedQuery.length > 0
                         ? `No devices matching "${searchQuery}"`
-                        : 'No devices found yet. Tap "+ Pair New Device" above.'}
+                        : 'No devices found yet. Tap "+ Scan for Bluetooth Devices" above.'}
                     </Text>
                   </View>
                 }
@@ -239,15 +342,39 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View style={styles.idleContainer}>
-              <Ionicons name="bluetooth" size={42} color="#1F2937" />
+              <View style={styles.idleEmblem}>
+                <Ionicons name="bluetooth" size={38} color="#000000" />
+              </View>
               <Text style={styles.idleTitle}>Search or List Devices</Text>
               <Text style={styles.idleSubtitle}>
                 {devices.length === 0
-                  ? 'Ready to connect. Tap "+ Pair New Device" or "List Devices".'
-                  : `${devices.length} signals available. Tap "List Devices" or type to search.`}
+                  ? 'Ready to connect. Tap "+ Scan for Bluetooth Devices" or "List Devices".'
+                  : `${devices.length} signals available. Tap "List Devices" or type in search.`}
               </Text>
+              <TouchableOpacity
+                style={styles.idleGuidePill}
+                onPress={() => openKeyModal('guide')}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="help-circle-outline" size={16} color="#000000" />
+                <Text style={styles.idleGuidePillText}>How to pair devices</Text>
+              </TouchableOpacity>
             </View>
           )}
+
+          {/* Device Symbols & Guide Modal */}
+          <DeviceKeyModal
+            visible={showKeyModal}
+            onClose={() => setShowKeyModal(false)}
+            initialTab={keyModalTab}
+          />
+
+          {/* Error Explainer Modal ("What does this mean?") */}
+          <ErrorExplainerModal
+            visible={showErrorModal}
+            error={currentError}
+            onClose={() => setShowErrorModal(false)}
+          />
         </View>
       </SafeAreaView>
     </TouchableWithoutFeedback>
@@ -272,7 +399,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   title: {
     fontSize: 28,
@@ -285,6 +412,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1F2937',
     marginTop: 1,
+  },
+  headerRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   scanBadge: {
     flexDirection: 'row',
@@ -320,13 +452,71 @@ const styles = StyleSheet.create({
     borderColor: '#F59E0B',
     padding: 10,
     borderRadius: 10,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   webWarningText: {
     color: '#92400E',
     fontSize: 12,
     fontWeight: '600',
     flex: 1,
+  },
+  errorBannerCard: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 2,
+    borderColor: '#EF4444',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  errorBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  errorIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorTextGroup: {
+    flex: 1,
+  },
+  errorBannerTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#991B1B',
+  },
+  errorBannerSnippet: {
+    fontSize: 11,
+    color: '#7F1D1D',
+    marginTop: 1,
+  },
+  errorCloseBtn: {
+    padding: 4,
+  },
+  whatMeansBtn: {
+    backgroundColor: '#991B1B',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  whatMeansBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   searchContainer: {
     flexDirection: 'row',
@@ -382,15 +572,15 @@ const styles = StyleSheet.create({
   },
   controlsBar: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginTop: 10,
   },
   listToggleBtn: {
-    flex: 1,
+    flex: 1.2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     backgroundColor: '#000000',
     paddingVertical: 11,
     borderRadius: 12,
@@ -405,18 +595,19 @@ const styles = StyleSheet.create({
   },
   listToggleBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
   },
   rescanBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: '#000000',
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     paddingVertical: 11,
     borderRadius: 12,
     shadowColor: '#000000',
@@ -427,7 +618,30 @@ const styles = StyleSheet.create({
   },
   rescanBtnText: {
     color: '#000000',
-    fontSize: 14,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  guideBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#000000',
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  guideBtnText: {
+    color: '#000000',
+    fontSize: 13,
     fontWeight: '800',
   },
   resultsWrapper: {
@@ -448,12 +662,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   resultsSubheader: {
-    fontSize: 11,
-    color: '#374151',
-    fontWeight: '600',
+    fontSize: 11.5,
+    color: '#1F2937',
+    fontWeight: '700',
   },
   listContent: {
-    paddingBottom: 24,
+    paddingBottom: 28,
     gap: 10,
   },
   deviceCard: {
@@ -514,13 +728,58 @@ const styles = StyleSheet.create({
   deviceId: {
     color: '#4B5563',
     fontSize: 11,
-    fontFamily: 'Courier',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     marginTop: 2,
   },
   cardRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  paginationFooter: {
+    marginTop: 10,
+    paddingBottom: 10,
+  },
+  showMoreBtn: {
+    backgroundColor: '#000000',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderWidth: 2,
+    borderColor: '#000000',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  showMoreBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  showMoreSubtext: {
+    color: '#9CA3AF',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  showLessBtn: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    borderWidth: 2,
+    borderColor: '#000000',
+  },
+  showLessBtnText: {
+    color: '#000000',
+    fontSize: 13,
+    fontWeight: '800',
   },
   emptyContainer: {
     padding: 30,
@@ -540,6 +799,22 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 8,
   },
+  idleEmblem: {
+    width: 68,
+    height: 68,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+    elevation: 3,
+  },
   idleTitle: {
     color: '#000000',
     fontSize: 18,
@@ -551,7 +826,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     textAlign: 'center',
-    maxWidth: 280,
+    maxWidth: 290,
     lineHeight: 18,
+  },
+  idleGuidePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    marginTop: 8,
+  },
+  idleGuidePillText: {
+    color: '#000000',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
 });

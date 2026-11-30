@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DeviceType } from '../types/bluetooth';
 
 interface DeviceIconProps {
@@ -14,41 +14,56 @@ export const DeviceIcon: React.FC<DeviceIconProps> = ({
   isConnected = false,
   size = 22,
 }) => {
-  let iconName: keyof typeof Ionicons.glyphMap = 'bluetooth';
+  let iconName: keyof typeof MaterialCommunityIcons.glyphMap = 'bluetooth';
 
   switch (type) {
-    case 'headphones':
-      iconName = 'headset';
-      break;
-    case 'earbuds':
-      iconName = 'ear-outline';
-      break;
-    case 'speaker':
-      iconName = 'volume-high';
-      break;
-    case 'smartwatch':
-      iconName = 'watch-outline';
-      break;
-    case 'fitness':
-      iconName = 'heart-circle-outline';
+    case 'mouse':
+      iconName = 'mouse';
       break;
     case 'keyboard':
-      iconName = 'keypad-outline';
+      iconName = 'keyboard';
       break;
-    case 'mouse':
-      iconName = 'hardware-chip-outline';
+    case 'headphones':
+      iconName = 'headphones';
+      break;
+    case 'earbuds':
+      iconName = 'earbuds';
+      break;
+    case 'speaker':
+      iconName = 'speaker';
+      break;
+    case 'smartwatch':
+      iconName = 'watch';
+      break;
+    case 'fitness':
+      iconName = 'heart-pulse';
       break;
     case 'controller':
-      iconName = 'game-controller-outline';
+      iconName = 'gamepad-variant';
       break;
     case 'phone':
-      iconName = 'phone-portrait-outline';
+      iconName = 'cellphone';
+      break;
+    case 'laptop':
+      iconName = 'laptop';
+      break;
+    case 'tablet':
+      iconName = 'tablet';
       break;
     case 'tv':
-      iconName = 'tv-outline';
+      iconName = 'television';
+      break;
+    case 'sensor':
+      iconName = 'broadcast';
+      break;
+    case 'smarthome':
+      iconName = 'lightbulb';
+      break;
+    case 'car':
+      iconName = 'car';
       break;
     default:
-      iconName = 'bluetooth-outline';
+      iconName = 'bluetooth';
       break;
   }
 
@@ -59,10 +74,10 @@ export const DeviceIcon: React.FC<DeviceIconProps> = ({
         isConnected ? styles.connectedWrapper : styles.disconnectedWrapper,
       ]}
     >
-      <Ionicons
+      <MaterialCommunityIcons
         name={iconName}
         size={size}
-        color={isConnected ? '#38BDF8' : '#94A3B8'}
+        color={isConnected ? '#15803D' : '#000000'}
       />
     </View>
   );
@@ -77,13 +92,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   connectedWrapper: {
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.3)',
+    backgroundColor: '#DCFCE7',
+    borderWidth: 2,
+    borderColor: '#16A34A',
   },
   disconnectedWrapper: {
-    backgroundColor: 'rgba(148, 163, 184, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.15)',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#000000',
   },
 });

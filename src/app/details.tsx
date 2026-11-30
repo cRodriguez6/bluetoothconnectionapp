@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,16 +7,28 @@ import {
   ScrollView,
   SafeAreaView,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useBluetoothContext } from '../context/BluetoothContext';
 import { DeviceIcon } from '../components/DeviceIcon';
 import { SignalIndicator } from '../components/SignalIndicator';
+import { ErrorExplainerModal } from '../components/ErrorExplainerModal';
+import { DeviceKeyModal } from '../components/DeviceKeyModal';
 
 export default function DeviceDetailsScreen() {
   const router = useRouter();
-  const { selectedDevice, connectToDevice, disconnectDevice } = useBluetoothContext();
+  const {
+    selectedDevice,
+    connectToDevice,
+    disconnectDevice,
+    currentError,
+    clearError,
+  } = useBluetoothContext();
+
+  const [showErrorModal, setShowErrorModal] = useState<boolean>(false);
+  const [showKeyModal, setShowKeyModal] = useState<boolean>(false);
 
   if (!selectedDevice) {
     return (
@@ -27,7 +39,7 @@ export default function DeviceDetailsScreen() {
           <Text style={styles.emptySubtitle}>
             Please search and select a device from the home screen.
           </Text>
-          <TouchableOpacity style={styles.backHomeBtn} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.backHomeBtn} onPress={() => router.back()} activeOpacity={0.8}>
             <Text style={styles.backHomeBtnText}>Go Back</Text>
           </TouchableOpacity>
         </View>
@@ -52,7 +64,13 @@ export default function DeviceDetailsScreen() {
             <Text style={styles.backText}>Search</Text>
           </TouchableOpacity>
           <Text style={styles.navTitle}>Device Details</Text>
-          <View style={{ width: 60 }} />
+          <TouchableOpacity
+            style={styles.navKeyBtn}
+            onPress={() => setShowKeyModal(true)}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#000000" />
+          </TouchableOpacity>
         </View>
 
         <ScrollView
@@ -60,6 +78,36 @@ export default function DeviceDetailsScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
+          {/* Error Banner with "What does this mean?" Button */}
+          {currentError && (
+            <View style={styles.errorBannerCard}>
+              <View style={styles.errorBannerHeader}>
+                <View style={styles.errorIconWrap}>
+                  <MaterialCommunityIcons name="alert-circle-outline" size={20} color="#991B1B" />
+                </View>
+                <View style={styles.errorTextGroup}>
+                  <Text style={styles.errorBannerTitle}>{currentError.title}</Text>
+                  <Text style={styles.errorBannerSnippet} numberOfLines={1}>
+                    {currentError.technicalMessage}
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={clearError} style={styles.errorCloseBtn} activeOpacity={0.7}>
+                  <Ionicons name="close" size={18} color="#4B5563" />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.whatMeansBtn}
+                onPress={() => setShowErrorModal(true)}
+                activeOpacity={0.85}
+              >
+                <MaterialCommunityIcons name="help-circle-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.whatMeansBtnText}>What does this mean?</Text>
+                <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          )}
+
           {/* Hero Device Card */}
           <View style={styles.heroCard}>
             <View style={styles.heroIconWrapper}>
@@ -196,6 +244,19 @@ export default function DeviceDetailsScreen() {
             )}
           </View>
         </ScrollView>
+
+        {/* Error Explainer Modal */}
+        <ErrorExplainerModal
+          visible={showErrorModal}
+          error={currentError}
+          onClose={() => setShowErrorModal(false)}
+        />
+
+        {/* Device Symbols & Guide Modal */}
+        <DeviceKeyModal
+          visible={showKeyModal}
+          onClose={() => setShowKeyModal(false)}
+        />
       </View>
     </SafeAreaView>
   );
@@ -238,6 +299,16 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '800',
   },
+  navKeyBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scrollView: {
     flex: 1,
   },
@@ -245,6 +316,58 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
     gap: 14,
+  },
+  errorBannerCard: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 2,
+    borderColor: '#EF4444',
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  errorIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorTextGroup: {
+    flex: 1,
+  },
+  errorBannerTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#991B1B',
+  },
+  errorBannerSnippet: {
+    fontSize: 11,
+    color: '#7F1D1D',
+    marginTop: 1,
+  },
+  errorCloseBtn: {
+    padding: 4,
+  },
+  whatMeansBtn: {
+    backgroundColor: '#991B1B',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  whatMeansBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   heroCard: {
     backgroundColor: '#FFFFFF',
@@ -281,9 +404,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 20,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   connectedBadge: {
     backgroundColor: '#DCFCE7',
@@ -296,15 +419,15 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
   },
   statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   connectedDot: {
-    backgroundColor: '#15803D',
+    backgroundColor: '#16A34A',
   },
   disconnectedDot: {
-    backgroundColor: '#6B7280',
+    backgroundColor: '#9CA3AF',
   },
   statusText: {
     fontSize: 12,
@@ -318,6 +441,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     width: '100%',
+    marginTop: 4,
   },
   connectBtn: {
     backgroundColor: '#000000',
@@ -327,7 +451,6 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    width: '100%',
   },
   connectBtnText: {
     color: '#FFFFFF',
@@ -336,15 +459,14 @@ const styles = StyleSheet.create({
   },
   disconnectBtn: {
     backgroundColor: '#FEE2E2',
-    borderWidth: 1.5,
-    borderColor: '#FCA5A5',
+    borderWidth: 2,
+    borderColor: '#EF4444',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    width: '100%',
   },
   disconnectBtnText: {
     color: '#DC2626',
@@ -352,26 +474,25 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   connectingBtn: {
-    backgroundColor: '#FEF08A',
-    borderWidth: 1.5,
-    borderColor: '#EAB308',
+    backgroundColor: '#F3F4F6',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    width: '100%',
+    borderWidth: 2,
+    borderColor: '#000000',
   },
   connectingBtnText: {
-    color: '#854D0E',
+    color: '#000000',
     fontSize: 14,
     fontWeight: '700',
   },
   sectionCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 16,
+    padding: 18,
     borderWidth: 2,
     borderColor: '#000000',
     shadowColor: '#000000',
@@ -381,12 +502,12 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   sectionHeader: {
-    color: '#000000',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
+    color: '#000000',
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 12,
+    letterSpacing: 0.5,
+    marginBottom: 14,
   },
   infoRow: {
     flexDirection: 'row',
@@ -396,87 +517,87 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#F3F4F6',
   },
+  infoLabel: {
+    fontSize: 13.5,
+    color: '#4B5563',
+    fontWeight: '600',
+  },
+  infoValue: {
+    fontSize: 13.5,
+    color: '#000000',
+    fontWeight: '700',
+  },
+  batteryValue: {
+    fontSize: 14,
+    color: '#15803D',
+    fontWeight: '800',
+  },
   infoStackRow: {
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#F3F4F6',
   },
-  infoLabel: {
-    color: '#4B5563',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  infoValue: {
-    color: '#000000',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  batteryValue: {
-    color: '#15803D',
-    fontSize: 14,
-    fontWeight: '800',
-  },
   codeSnippet: {
-    color: '#0284C7',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontSize: 12,
-    fontFamily: 'Courier',
+    color: '#1F2937',
+    backgroundColor: '#F3F4F6',
+    padding: 8,
+    borderRadius: 8,
     marginTop: 4,
-    fontWeight: '600',
   },
   servicesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
   },
   servicePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#F0F9FF',
     borderWidth: 1,
-    borderColor: '#7DD3FC',
+    borderColor: '#BAE6FD',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
   servicePillText: {
-    color: '#0369A1',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontSize: 11,
-    fontFamily: 'Courier',
-    fontWeight: '700',
+    color: '#0369A1',
+    fontWeight: '600',
   },
   noServicesText: {
-    color: '#6B7280',
     fontSize: 13,
-    fontStyle: 'italic',
+    color: '#6B7280',
     lineHeight: 18,
   },
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    padding: 32,
+    justifyContent: 'center',
+    padding: 24,
     gap: 12,
   },
   emptyTitle: {
-    color: '#000000',
     fontSize: 20,
     fontWeight: '800',
+    color: '#000000',
   },
   emptySubtitle: {
-    color: '#374151',
     fontSize: 14,
+    color: '#374151',
     textAlign: 'center',
-    marginBottom: 8,
   },
   backHomeBtn: {
     backgroundColor: '#000000',
     paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 8,
   },
   backHomeBtnText: {
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });
