@@ -152,9 +152,9 @@ export const DeviceKeyModal: React.FC<DeviceKeyModalProps> = ({
               <View style={styles.iconBadge}>
                 <MaterialCommunityIcons name="book-open-page-variant-outline" size={24} color="#000000" />
               </View>
-              <View>
-                <Text style={styles.modalTitle}>Device Symbols & Guide</Text>
-                <Text style={styles.modalSubtitle}>Hardware Reference & Instructions</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle} numberOfLines={1}>Device Symbols & Guide</Text>
+                <Text style={styles.modalSubtitle} numberOfLines={1}>Hardware Reference & Instructions</Text>
               </View>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
@@ -171,11 +171,16 @@ export const DeviceKeyModal: React.FC<DeviceKeyModalProps> = ({
             >
               <MaterialCommunityIcons
                 name="shape-outline"
-                size={17}
+                size={15}
                 color={activeTab === 'symbols' ? '#FFFFFF' : '#000000'}
               />
-              <Text style={[styles.tabBtnText, activeTab === 'symbols' && styles.tabBtnTextActive]}>
-                Symbols Key ({SYMBOL_DEFINITIONS.length})
+              <Text
+                style={[styles.tabBtnText, activeTab === 'symbols' && styles.tabBtnTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                Key ({SYMBOL_DEFINITIONS.length})
               </Text>
             </TouchableOpacity>
 
@@ -186,10 +191,15 @@ export const DeviceKeyModal: React.FC<DeviceKeyModalProps> = ({
             >
               <Ionicons
                 name="help-buoy-outline"
-                size={17}
+                size={15}
                 color={activeTab === 'guide' ? '#FFFFFF' : '#000000'}
               />
-              <Text style={[styles.tabBtnText, activeTab === 'guide' && styles.tabBtnTextActive]}>
+              <Text
+                style={[styles.tabBtnText, activeTab === 'guide' && styles.tabBtnTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 How to Use
               </Text>
             </TouchableOpacity>
@@ -201,10 +211,15 @@ export const DeviceKeyModal: React.FC<DeviceKeyModalProps> = ({
             >
               <Ionicons
                 name="alert-circle-outline"
-                size={17}
+                size={15}
                 color={activeTab === 'errors' ? '#FFFFFF' : '#000000'}
               />
-              <Text style={[styles.tabBtnText, activeTab === 'errors' && styles.tabBtnTextActive]}>
+              <Text
+                style={[styles.tabBtnText, activeTab === 'errors' && styles.tabBtnTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 Errors
               </Text>
             </TouchableOpacity>
@@ -444,7 +459,7 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
     marginTop: 12,
     marginBottom: 12,
   },
@@ -453,8 +468,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
+    gap: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     borderRadius: 10,
     backgroundColor: '#F3F4F6',
     borderWidth: 1.5,
@@ -468,6 +484,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#000000',
+    flexShrink: 1,
   },
   tabBtnTextActive: {
     color: '#FFFFFF',

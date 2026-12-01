@@ -39,9 +39,9 @@ export const ErrorExplainerModal: React.FC<ErrorExplainerModalProps> = ({
               <View style={styles.iconBadge}>
                 <MaterialCommunityIcons name="help-circle-outline" size={24} color="#000000" />
               </View>
-              <View>
-                <Text style={styles.modalTitle}>What Does This Mean?</Text>
-                <Text style={styles.modalSubtitle}>{error.title}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle} numberOfLines={1}>What Does This Mean?</Text>
+                <Text style={styles.modalSubtitle} numberOfLines={2}>{error.title}</Text>
               </View>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>

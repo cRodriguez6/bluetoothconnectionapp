@@ -90,10 +90,10 @@ export default function HomeScreen() {
         <View style={styles.container}>
           {/* Header Title & Status */}
           <View style={styles.header}>
-            <View>
-              <Text style={styles.title}>Bluetooth</Text>
+            <View style={styles.headerTitleWrap}>
+              <Text style={styles.title} numberOfLines={1}>Bluetooth</Text>
               {Platform.OS === 'web' && (
-                <Text style={styles.webSubheader}>Chrome Web Bluetooth API</Text>
+                <Text style={styles.webSubheader} numberOfLines={1}>Chrome Web Bluetooth API</Text>
               )}
             </View>
 
@@ -105,7 +105,7 @@ export default function HomeScreen() {
                     isScanning ? styles.dotScanning : styles.dotStopped,
                   ]}
                 />
-                <Text style={styles.scanBadgeText}>
+                <Text style={styles.scanBadgeText} numberOfLines={1}>
                   {Platform.OS === 'web'
                     ? `${devices.length} Devices`
                     : isScanning
@@ -188,9 +188,9 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )}
 
-          {/* Action Controls Bar */}
+          {/* Primary Action Controls Bar (2 balanced buttons) */}
           <View style={styles.controlsBar}>
-            {/* List / Hide Devices */}
+            {/* Show / Hide List */}
             <TouchableOpacity
               style={[styles.listToggleBtn, showList && styles.listToggleBtnActive]}
               onPress={() => setShowList((prev) => !prev)}
@@ -198,11 +198,16 @@ export default function HomeScreen() {
             >
               <Ionicons
                 name={showList ? 'eye-off-outline' : 'list-outline'}
-                size={17}
+                size={18}
                 color="#FFFFFF"
               />
-              <Text style={styles.listToggleBtnText}>
-                {showList ? 'Hide List' : 'List Devices'} ({devices.length})
+              <Text
+                style={styles.listToggleBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {showList ? 'Hide List' : 'Show List'} ({devices.length})
               </Text>
             </TouchableOpacity>
 
@@ -215,38 +220,48 @@ export default function HomeScreen() {
               {isScanning ? (
                 <ActivityIndicator size="small" color="#000000" />
               ) : (
-                <Ionicons name="refresh" size={17} color="#000000" />
+                <Ionicons name="refresh" size={18} color="#000000" />
               )}
-              <Text style={styles.rescanBtnText}>
-                {Platform.OS === 'web' ? 'Pair / Refresh' : 'Rescan'}
+              <Text
+                style={styles.rescanBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {Platform.OS === 'web' ? 'Refresh' : 'Rescan'}
               </Text>
             </TouchableOpacity>
+          </View>
 
-            {/* Device Symbols & Guide Button */}
-            <TouchableOpacity
-              style={styles.guideBtn}
-              onPress={() => openKeyModal('symbols')}
-              activeOpacity={0.8}
-            >
+          {/* Full-width Guide & Device Symbols Key Button */}
+          <TouchableOpacity
+            style={styles.guideBtn}
+            onPress={() => openKeyModal('symbols')}
+            activeOpacity={0.8}
+          >
+            <View style={styles.guideBtnLeft}>
               <MaterialCommunityIcons
                 name="book-open-page-variant-outline"
-                size={17}
+                size={18}
                 color="#000000"
               />
-              <Text style={styles.guideBtnText}>Guide & Key</Text>
-            </TouchableOpacity>
-          </View>
+              <Text style={styles.guideBtnText} numberOfLines={1}>
+                Device Symbols Key &amp; How to Use
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#000000" />
+          </TouchableOpacity>
 
           {/* Results or Empty State */}
           {isDisplayingList ? (
             <View style={styles.resultsWrapper}>
               <View style={styles.listHeaderRow}>
-                <Text style={styles.resultsHeader}>
+                <Text style={styles.resultsHeader} numberOfLines={1}>
                   {trimmedQuery.length > 0
-                    ? `Matches for "${searchQuery}" (${allMatchingDevices.length}):`
-                    : `Discovered Devices (${allMatchingDevices.length}):`}
+                    ? `Matches (${allMatchingDevices.length}):`
+                    : `Devices (${allMatchingDevices.length}):`}
                 </Text>
-                <Text style={styles.resultsSubheader}>
+                <Text style={styles.resultsSubheader} numberOfLines={1}>
                   Showing {Math.min(visibleCount, allMatchingDevices.length)} of {allMatchingDevices.length}
                 </Text>
               </View>
@@ -407,6 +422,10 @@ const styles = StyleSheet.create({
     color: '#000000',
     letterSpacing: -0.5,
   },
+  headerTitleWrap: {
+    flex: 1,
+    marginRight: 8,
+  },
   webSubheader: {
     fontSize: 12,
     fontWeight: '600',
@@ -417,6 +436,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 0,
   },
   scanBadge: {
     flexDirection: 'row',
@@ -572,17 +592,18 @@ const styles = StyleSheet.create({
   },
   controlsBar: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
     marginTop: 10,
   },
   listToggleBtn: {
-    flex: 1.2,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#000000',
-    paddingVertical: 11,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     borderRadius: 12,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
@@ -595,20 +616,21 @@ const styles = StyleSheet.create({
   },
   listToggleBtnText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
+    flexShrink: 1,
   },
   rescanBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 6,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: '#000000',
-    paddingHorizontal: 10,
-    paddingVertical: 11,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     borderRadius: 12,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
@@ -618,31 +640,39 @@ const styles = StyleSheet.create({
   },
   rescanBtnText: {
     color: '#000000',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
+    flexShrink: 1,
   },
   guideBtn: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
+    justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: '#000000',
-    paddingHorizontal: 10,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 12,
+    marginTop: 8,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  guideBtnLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    marginRight: 8,
   },
   guideBtnText: {
     color: '#000000',
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
+    flexShrink: 1,
   },
   resultsWrapper: {
     flex: 1,
@@ -660,11 +690,14 @@ const styles = StyleSheet.create({
     color: '#000000',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+    flex: 1,
+    marginRight: 8,
   },
   resultsSubheader: {
     fontSize: 11.5,
     color: '#1F2937',
     fontWeight: '700',
+    flexShrink: 0,
   },
   listContent: {
     paddingBottom: 28,
