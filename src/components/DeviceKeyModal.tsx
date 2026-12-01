@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -133,6 +133,12 @@ export const DeviceKeyModal: React.FC<DeviceKeyModalProps> = ({
   const [activeTab, setActiveTab] = useState<'symbols' | 'guide' | 'errors'>(initialTab);
   const [expandedError, setExpandedError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (visible) {
+      setActiveTab(initialTab);
+    }
+  }, [visible, initialTab]);
+
   const toggleError = (id: string) => {
     setExpandedError((prev) => (prev === id ? null : id));
   };
@@ -226,7 +232,11 @@ export const DeviceKeyModal: React.FC<DeviceKeyModalProps> = ({
           </View>
 
           {/* Tab Content */}
-          <ScrollView style={styles.scrollBody} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={styles.scrollContentContainer}
+            showsVerticalScrollIndicator={true}
+          >
             {/* TAB 1: SYMBOLS KEY */}
             {activeTab === 'symbols' && (
               <View style={styles.tabContent}>
@@ -407,8 +417,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     width: '100%',
+    height: '85%',
     maxWidth: 640,
-    maxHeight: '90%',
+    maxHeight: 740,
     borderWidth: 2.5,
     borderColor: '#000000',
     padding: 18,
@@ -492,6 +503,9 @@ const styles = StyleSheet.create({
   scrollBody: {
     flex: 1,
     marginBottom: 12,
+  },
+  scrollContentContainer: {
+    paddingBottom: 16,
   },
   tabContent: {
     paddingVertical: 4,
